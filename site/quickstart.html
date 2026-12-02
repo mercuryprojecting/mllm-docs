@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quickstart · MLLM Docs</title><meta name="description" content="Make your first MLLM API calls.">
+<link rel="icon" href="favicon.svg"><link rel="alternate" type="text/markdown" href="quickstart.md">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('mllm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+</head><body data-page="quickstart" data-site="https://mercuryprojecting.github.io/mllm-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button class="menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="logo" href="index.html"><img src="favicon.svg" alt=""><span>MLLM</span><em>Docs</em></a>
+  <button class="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
+  <div class="top-r">
+    <a class="btn-s hide-sm" href="llms-full.txt" target="_blank">llms.txt</a>
+    <button class="icon-b" id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="shell">
+  <nav class="side" aria-label="Contents"><input id="filter" class="filter" placeholder="Filter pages" aria-label="Filter pages"><div class="nav-sec"><div class="nav-h">Get started</div><a class="nav-a" href="index.html">Introduction</a><a class="nav-a on" href="quickstart.html">Quickstart</a><a class="nav-a" href="claude.html">Use with Claude</a><a class="nav-a" href="authentication.html">Authentication</a><a class="nav-a" href="errors.html">Errors</a><a class="nav-a" href="training-guide.html">Train it to close</a><a class="nav-a" href="settings-reference.html">Settings fields</a></div><div class="nav-sec"><div class="nav-h">API reference</div><a class="nav-a" href="api-status.html">Status<span class="cnt">1</span></a><a class="nav-a" href="api-mode.html">Bot mode<span class="cnt">2</span></a><a class="nav-a" href="api-settings.html">Settings<span class="cnt">3</span></a><a class="nav-a" href="api-products.html">Products<span class="cnt">5</span></a><a class="nav-a" href="api-faqs.html">FAQ<span class="cnt">5</span></a><a class="nav-a" href="api-contacts.html">Contacts<span class="cnt">5</span></a><a class="nav-a" href="api-research.html">Product research<span class="cnt">1</span></a><a class="nav-a" href="api-training.html">Training<span class="cnt">7</span></a><a class="nav-a" href="api-chat.html">Chat<span class="cnt">1</span></a><a class="nav-a" href="api-conversations.html">Conversations<span class="cnt">4</span></a><a class="nav-a" href="api-outreach.html">Text first (outreach)<span class="cnt">1</span></a></div><div class="nav-sec"><div class="nav-h">For AI</div><a class="nav-a" href="llms.txt" target="_blank">llms.txt</a><a class="nav-a" href="llms-full.txt" target="_blank">llms-full.txt</a><a class="nav-a" href="openapi.json" target="_blank">OpenAPI spec</a></div></nav>
+  <main id="main"><article><div class="ph"><div class="eyebrow">Get started</div><h1>Quickstart</h1><div class="actions"><button class="btn-s" data-copypage>Copy page</button><a class="btn-s" data-openclaude target="_blank" rel="noopener">Open in Claude</a></div><p class="lead">Set up and test your bot in about five minutes using <code>curl</code>. Prefer to just ask Claude? See <a href="claude.html">Use with Claude</a>.</p></div><ol class="steps"><li><h3 id="step-1">Get your API key</h3><p>Use the key you were given, or create one in the MLLM dashboard under <b>API &amp; Keys → Create key</b>. It&#x27;s the only thing you need: the server URL is already in every example.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>export MLLM_KEY=mllm_live_your_key_here</code></pre></div></li><li><h3 id="step-2">Check the bot is online</h3><p>Always start here. <code>ai_connected</code> must be <code>true</code> for the bot to reply.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>curl https://your-mllm-url/v1/status \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot;</code></pre></div></li><li><h3 id="step-3">Tell it about the business</h3><p>Settings are grouped into sections. <code>PATCH</code> only the fields you want to change.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>curl -X PATCH https://your-mllm-url/v1/settings/business \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;Gulf Coast Detailing&quot;,&quot;tagline&quot;:&quot;Showroom shine, at your driveway&quot;,&quot;service_area&quot;:&quot;Greater Houston&quot;}&#x27;</code></pre></div></li><li><h3 id="step-4">Add a product</h3><p>The bot only quotes products and prices you&#x27;ve added. Leave <code>description</code> empty and it researches the product online.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>curl -X POST https://your-mllm-url/v1/products \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;Signature Detail&quot;,&quot;price&quot;:&quot;$189&quot;,&quot;description&quot;:&quot;Full interior + exterior, clay bar, wax&quot;}&#x27;</code></pre></div></li><li><h3 id="step-5">Text the bot</h3><p>Talk to it like a customer would. Pass the returned <code>conversation_id</code> to continue the same chat.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>curl -X POST https://your-mllm-url/v1/chat \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;message&quot;:&quot;hey how much is a full detail?&quot;}&#x27;</code></pre></div></li><li><h3 id="step-6">Teach it a better reply</h3><p>Not happy with an answer? Send the reply you wanted. It&#x27;s saved to training and used next time a customer says something similar.</p><div class="cb"><div class="cb-h"><span class="cb-t">Terminal</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="bash"><code>curl -X POST https://your-mllm-url/v1/conversations/88/messages/502/feedback \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;better_reply&quot;:&quot;Our Signature Detail is $189 and takes about 3 hours. Want me to put you down for Saturday?&quot;}&#x27;</code></pre></div></li></ol><div class="callout tip"><b>Next</b><div>Make it sell like you: read <a href="training-guide.html">Train it to close</a>.</div></div></article>
+    <div class="prevnext"><a class="pn" href="index.html"><small>Previous</small>Introduction</a><a class="pn nx" href="claude.html"><small>Next</small>Use with Claude</a></div>
+    <footer class="foot"><span>MLLM API · v1</span><a href="llms.txt">llms.txt</a><a href="openapi.json">OpenAPI</a></footer>
+  </main>
+  <aside class="toc"><div class="toc-h">On this page</div><a href="#step-1" class="">Get your API key</a><a href="#step-2" class="">Check the bot is online</a><a href="#step-3" class="">Tell it about the business</a><a href="#step-4" class="">Add a product</a><a href="#step-5" class="">Text the bot</a><a href="#step-6" class="">Teach it a better reply</a></aside>
+</div>
+<div class="scrim"></div>
+<script src="docs.js"></script>
+</body></html>
