@@ -17,7 +17,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Fill in the server URL from server-url.txt
         run: |
           URL=$(tr -d ' \r\n' < server-url.txt); URL=${URL%/}
@@ -26,8 +26,8 @@ jobs:
           grep -rl 'https://your-mllm-url' _site | xargs sed -i "s#https://your-mllm-url#${URL}#g"
           echo "Docs now point to ${URL}"
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
