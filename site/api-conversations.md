@@ -163,7 +163,7 @@ curl -X POST https://your-mllm-url/v1/conversations/88/messages \
   -H "Authorization: Bearer $MLLM_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "content": "Hey Marcus, this is Logan, I can fit you in at 10am Saturday."
+    "content": "Hey Marcus, this is Jordan, I can fit you in at 10am Saturday."
   }'
 ```
 

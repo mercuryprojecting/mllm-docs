@@ -362,9 +362,9 @@
             "type": "number",
             "description": "Creativity, 0.3 strict \u2013 0.8 loose. Default 0.6."
           },
-          "num_ctx": {
+          "memory_size": {
             "type": "integer",
-            "description": "Conversation memory size. Default 8192."
+            "description": "How much of the conversation the bot remembers. Default 8192."
           }
         }
       }
@@ -2699,7 +2699,7 @@
                 ]
               },
               "example": {
-                "content": "Hey Marcus, this is Logan, I can fit you in at 10am Saturday."
+                "content": "Hey Marcus, this is Jordan, I can fit you in at 10am Saturday."
               }
             }
           }

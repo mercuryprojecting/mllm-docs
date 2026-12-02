@@ -63,4 +63,4 @@ Base URL: `https://your-mllm-url`. Auth: `Authorization: Bearer mllm_live_...`
 - `max_results` (integer): Results per lookup (2–6).
 ## model
 - `temperature` (number): Creativity, 0.3 strict – 0.8 loose. Default 0.6.
-- `num_ctx` (integer): Conversation memory size. Default 8192.
+- `memory_size` (integer): How much of the conversation the bot remembers. Default 8192.

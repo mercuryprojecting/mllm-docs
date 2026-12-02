@@ -1091,7 +1091,7 @@ Body:
 Example body:
 ```json
 {
-  "content": "Hey Marcus, this is Logan, I can fit you in at 10am Saturday."
+  "content": "Hey Marcus, this is Jordan, I can fit you in at 10am Saturday."
 }
 ```
 
@@ -1227,4 +1227,4 @@ Response:
 ### `model`
 
 - `temperature` (number) Creativity, 0.3 strict – 0.8 loose. Default 0.6.
-- `num_ctx` (integer) Conversation memory size. Default 8192.
+- `memory_size` (integer) How much of the conversation the bot remembers. Default 8192.
