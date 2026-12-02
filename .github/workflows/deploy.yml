@@ -18,13 +18,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-      - name: Fill in the server URL from server-url.txt
-        run: |
-          URL=$(tr -d ' \r\n' < server-url.txt); URL=${URL%/}
-          case "$URL" in https://*) ;; *) echo "server-url.txt must contain one https:// link"; exit 1;; esac
-          mkdir _site && cp -r site/. _site/
-          grep -rl 'https://your-mllm-url' _site | xargs sed -i "s#https://your-mllm-url#${URL}#g"
-          echo "Docs now point to ${URL}"
+      - run: mkdir _site && cp -r site/. _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
