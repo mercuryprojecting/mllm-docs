@@ -1,0 +1,1230 @@
+# MLLM API
+
+> MLLM is an AI sales & support assistant that texts customers over iMessage. This API lets you (or an AI assistant like Claude) set up and run everything: business info, products, FAQ, tone, sales playbook, rules, leads, conversations, and chatting with the bot.
+
+## How to use this file with Claude
+
+Give Claude this whole file plus an API key, then just tell it what you want in plain English, for example: "Set up my bot for a mobile car detailing business in Houston, add these 3 packages, make it sound casual and direct, and send me the leads from this week." Claude can make every call below with `curl` or code.
+
+Rules for AI assistants using this API:
+1. Call `GET /v1/status` first. If `ai_connected` is false, tell the user the bot is offline.
+2. Read before you write: `GET` a section or object, then `PATCH` only the fields that change.
+3. Never invent field names or enum values; use the reference below. A 400 error names the bad field.
+4. After changing settings, test with `POST /v1/chat` and show the user the bot's reply.
+5. Ask the user before deleting anything or texting a contact first (`/outreach`).
+6. To make the bot sell or close better, add proven replies to `/v1/training`, or fix real bot replies with `POST /v1/conversations/{id}/messages/{message_id}/feedback`. Good examples beat long instructions.
+
+## Claude connector
+
+Add a custom connector in Claude with URL `https://your-mllm-url/mcp?key=mllm_live_...` to get every endpoint below as a tool.
+
+## Basics
+
+- Base URL: `https://your-mllm-url`
+- Auth: every request needs `Authorization: Bearer mllm_live_...` (create keys in the dashboard: API & Keys → Create key).
+- Bodies and responses are JSON. Send `Content-Type: application/json`.
+- Timestamps are Unix seconds. Lists are paginated with `limit` (max 200) and `offset`; responses include `has_more`.
+- Rate limit: 120 requests/minute per key.
+
+Errors look like:
+```json
+{
+  "error": {
+    "type": "invalid_request_error",
+    "message": "'name' is required.",
+    "param": "name"
+  }
+}
+```
+
+| Status | type | Meaning |
+|---|---|---|
+| 400 | `invalid_request_error` | Missing/invalid field. `param` names the field. |
+| 401 | `authentication_error` | Missing, invalid or revoked API key. |
+| 404 | `not_found` | That object doesn't exist. |
+| 409 | `lookup_disabled` | The action needs web lookup turned on. |
+| 429 | `rate_limit_error` | Over 120 requests/minute for this key. Wait and retry. |
+| 4xx | `outreach_error` | Text-first failed: not opted in, opted out, no phone, or iMessage not set up. |
+| 503 | `ai_unavailable` | The AI server is offline. Check GET /v1/status. |
+
+## Quickstart
+
+```bash
+export SB=https://your-mllm-url
+export KEY=mllm_live_your_key_here
+
+# 1. Is the bot online?
+curl -s $SB/v1/status -H "Authorization: Bearer $KEY"
+
+# 2. Name the business
+curl -s -X PATCH $SB/v1/settings/business -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"name":"Gulf Coast Detailing","tagline":"Showroom shine, at your driveway"}'
+
+# 3. Add a product
+curl -s -X POST $SB/v1/products -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"name":"Signature Detail","price":"$189","description":"Full interior + exterior"}'
+
+# 4. Talk to it
+curl -s -X POST $SB/v1/chat -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"message":"hi, how much is a detail?"}'
+```
+
+## Status
+
+Check the bot is online before doing anything else.
+
+### Get bot status
+
+`GET /v1/status`
+
+state is ok, warn or down. ai_connected must be true for the bot to reply.
+
+Response:
+```json
+{
+  "object": "status",
+  "api_version": "1.0",
+  "state": "ok",
+  "ai_connected": true,
+  "model": "mercury:12A",
+  "imessage_enabled": true,
+  "mode": "sales",
+  "counts": {
+    "conversations": 12,
+    "needs_human": 1,
+    "contacts": 9,
+    "products": 3,
+    "faqs": 5,
+    "messages_today": 40
+  }
+}
+```
+
+## Bot mode
+
+Switch between a sales bot and a support bot.
+
+### Get mode
+
+`GET /v1/mode`
+
+Response:
+```json
+{
+  "object": "mode",
+  "mode": "sales",
+  "sales_goal": "sell"
+}
+```
+
+### Set mode
+
+`PUT /v1/mode`
+
+Body:
+- `mode` (string) **Required.** Sales bot or support bot. One of: `sales`, `support`.
+- `sales_goal` (string) Sales mode only: what a win is. One of: `sell`, `book`, `leads`.
+
+Example body:
+```json
+{
+  "mode": "sales",
+  "sales_goal": "sell"
+}
+```
+
+Response:
+```json
+{
+  "object": "mode",
+  "mode": "sales",
+  "sales_goal": "sell"
+}
+```
+
+## Settings
+
+Everything that shapes how the bot talks and sells. Sections: business, policies, tone, sales, rules, search, model. PATCH only the fields you want to change; see the field reference below.
+
+### Get all settings
+
+`GET /v1/settings`
+
+Response:
+```json
+{
+  "object": "settings_bundle",
+  "business": {
+    "...": "..."
+  },
+  "tone": {
+    "...": "..."
+  }
+}
+```
+
+### Get one section
+
+`GET /v1/settings/{section}`
+
+Parameters:
+- `section` (string) **Required.** business | policies | tone | sales | rules | search | model
+
+Response:
+```json
+{
+  "object": "settings",
+  "section": "business",
+  "name": "Gulf Coast Detailing",
+  "tagline": "Showroom shine, at your driveway",
+  "hours": "Mon–Sat 8am–6pm"
+}
+```
+
+### Update a section
+
+`PATCH /v1/settings/{section}`
+
+Unknown fields and invalid enum values are rejected with a 400 that names the field.
+
+Parameters:
+- `section` (string) **Required.** Section to update.
+
+Example body:
+```json
+{
+  "name": "Gulf Coast Detailing",
+  "tagline": "Showroom shine, at your driveway",
+  "hours": "Mon–Sat 8am–6pm"
+}
+```
+
+Response:
+```json
+{
+  "object": "settings",
+  "section": "business",
+  "name": "Gulf Coast Detailing",
+  "...": "..."
+}
+```
+
+## Products
+
+The catalog the bot sells from. Prices are quoted exactly as written.
+
+### List products
+
+`GET /v1/products`
+
+Parameters:
+- `limit` (integer) Max items (1–200, default 50).
+- `offset` (integer) Skip this many items.
+- `active` (boolean) Filter by active.
+
+Response:
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": 12,
+      "object": "product",
+      "name": "Signature Detail",
+      "price": "$189",
+      "category": "Detailing",
+      "description": "Full interior + exterior, clay bar, wax",
+      "researched_info": "",
+      "active": true,
+      "sort": 0,
+      "created_at": 1764547200.0,
+      "updated_at": 1764547200.0
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0,
+  "has_more": false
+}
+```
+
+### Create a product
+
+`POST /v1/products`
+
+Body:
+- `name` (string) **Required.** Product name.
+- `price` (string) Display price, e.g. "$49.99" or "$30/mo". Empty = bot won't quote a price.
+- `category` (string) Optional grouping.
+- `description` (string) What it is. Leave empty and the bot researches it online (web lookup must be on).
+- `active` (boolean) Inactive products are hidden from customers.
+- `sort` (integer) Order; lowest first. The first active product is pitched first.
+
+Example body:
+```json
+{
+  "name": "Signature Detail",
+  "price": "$189",
+  "category": "Detailing",
+  "description": "Full interior + exterior, clay bar, wax",
+  "active": true
+}
+```
+
+Response:
+```json
+{
+  "id": 12,
+  "object": "product",
+  "name": "Signature Detail",
+  "price": "$189",
+  "category": "Detailing",
+  "description": "Full interior + exterior, clay bar, wax",
+  "researched_info": "",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Get a product
+
+`GET /v1/products/{id}`
+
+Response:
+```json
+{
+  "id": 12,
+  "object": "product",
+  "name": "Signature Detail",
+  "price": "$189",
+  "category": "Detailing",
+  "description": "Full interior + exterior, clay bar, wax",
+  "researched_info": "",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Update a product
+
+`PATCH /v1/products/{id}`
+
+Send only the fields you want to change.
+
+Body:
+- `name` (string) Product name.
+- `price` (string) Display price, e.g. "$49.99" or "$30/mo". Empty = bot won't quote a price.
+- `category` (string) Optional grouping.
+- `description` (string) What it is. Leave empty and the bot researches it online (web lookup must be on).
+- `active` (boolean) Inactive products are hidden from customers.
+- `sort` (integer) Order; lowest first. The first active product is pitched first.
+
+Example body:
+```json
+{
+  "name": "Signature Detail"
+}
+```
+
+Response:
+```json
+{
+  "id": 12,
+  "object": "product",
+  "name": "Signature Detail",
+  "price": "$189",
+  "category": "Detailing",
+  "description": "Full interior + exterior, clay bar, wax",
+  "researched_info": "",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Delete a product
+
+`DELETE /v1/products/{id}`
+
+Response:
+```json
+{
+  "id": 12,
+  "object": "product",
+  "deleted": true
+}
+```
+
+## FAQ
+
+Questions and the exact answers the bot should give.
+
+### List FAQ
+
+`GET /v1/faqs`
+
+Parameters:
+- `limit` (integer) Max items (1–200, default 50).
+- `offset` (integer) Skip this many items.
+- `active` (boolean) Filter by active.
+
+Response:
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": 3,
+      "object": "faq",
+      "question": "Do you come to me?",
+      "answer": "Yes, anywhere in Greater Houston.",
+      "active": true,
+      "sort": 0,
+      "created_at": 1764547200.0,
+      "updated_at": 1764547200.0
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0,
+  "has_more": false
+}
+```
+
+### Create a faq
+
+`POST /v1/faqs`
+
+Body:
+- `question` (string) **Required.** The question.
+- `answer` (string) Your exact answer.
+- `active` (boolean) Inactive entries are ignored.
+- `sort` (integer) Order.
+
+Example body:
+```json
+{
+  "question": "Do you come to me?",
+  "answer": "Yes, anywhere in Greater Houston.",
+  "active": true
+}
+```
+
+Response:
+```json
+{
+  "id": 3,
+  "object": "faq",
+  "question": "Do you come to me?",
+  "answer": "Yes, anywhere in Greater Houston.",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Get a faq
+
+`GET /v1/faqs/{id}`
+
+Response:
+```json
+{
+  "id": 3,
+  "object": "faq",
+  "question": "Do you come to me?",
+  "answer": "Yes, anywhere in Greater Houston.",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Update a faq
+
+`PATCH /v1/faqs/{id}`
+
+Send only the fields you want to change.
+
+Body:
+- `question` (string) The question.
+- `answer` (string) Your exact answer.
+- `active` (boolean) Inactive entries are ignored.
+- `sort` (integer) Order.
+
+Example body:
+```json
+{
+  "question": "Do you come to me?"
+}
+```
+
+Response:
+```json
+{
+  "id": 3,
+  "object": "faq",
+  "question": "Do you come to me?",
+  "answer": "Yes, anywhere in Greater Houston.",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Delete a faq
+
+`DELETE /v1/faqs/{id}`
+
+Response:
+```json
+{
+  "id": 3,
+  "object": "faq",
+  "deleted": true
+}
+```
+
+## Contacts
+
+Your leads/CRM. People who text the bot are added automatically.
+
+### List contacts
+
+`GET /v1/contacts`
+
+Parameters:
+- `limit` (integer) Max items (1–200, default 50).
+- `offset` (integer) Skip this many items.
+- `status` (string) Filter by status.
+- `q` (string) Search name, phone, email, notes, tags.
+
+Response:
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": 41,
+      "object": "contact",
+      "name": "Marcus Reed",
+      "phone": "+17135550142",
+      "email": "marcus@example.com",
+      "status": "qualified",
+      "tags": [
+        "ceramic",
+        "repeat"
+      ],
+      "notes": "Interested in: ceramic coating",
+      "source": "imessage",
+      "opted_in": true,
+      "created_at": 1764547200.0,
+      "updated_at": 1764550800.0
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0,
+  "has_more": false
+}
+```
+
+### Create a contact
+
+`POST /v1/contacts`
+
+Body:
+- `name` (string) Full name.
+- `phone` (string) E.164 format, e.g. +17135550142.
+- `email` (string) Email.
+- `status` (string) Lead status. One of: `new`, `contacted`, `qualified`, `customer`, `lost`, `opted_out`.
+- `tags` (array) List of tags (or a comma-separated string).
+- `notes` (string) Free-form notes.
+- `opted_in` (boolean) They agreed to receive texts. Required before texting them first.
+
+Example body:
+```json
+{
+  "name": "Marcus Reed",
+  "phone": "+17135550142",
+  "email": "marcus@example.com",
+  "status": "qualified",
+  "tags": [
+    "ceramic",
+    "repeat"
+  ],
+  "notes": "Interested in: ceramic coating",
+  "opted_in": true
+}
+```
+
+Response:
+```json
+{
+  "id": 41,
+  "object": "contact",
+  "name": "Marcus Reed",
+  "phone": "+17135550142",
+  "email": "marcus@example.com",
+  "status": "qualified",
+  "tags": [
+    "ceramic",
+    "repeat"
+  ],
+  "notes": "Interested in: ceramic coating",
+  "source": "imessage",
+  "opted_in": true,
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0
+}
+```
+
+### Get a contact
+
+`GET /v1/contacts/{id}`
+
+Response:
+```json
+{
+  "id": 41,
+  "object": "contact",
+  "name": "Marcus Reed",
+  "phone": "+17135550142",
+  "email": "marcus@example.com",
+  "status": "qualified",
+  "tags": [
+    "ceramic",
+    "repeat"
+  ],
+  "notes": "Interested in: ceramic coating",
+  "source": "imessage",
+  "opted_in": true,
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0
+}
+```
+
+### Update a contact
+
+`PATCH /v1/contacts/{id}`
+
+Send only the fields you want to change.
+
+Body:
+- `name` (string) Full name.
+- `phone` (string) E.164 format, e.g. +17135550142.
+- `email` (string) Email.
+- `status` (string) Lead status. One of: `new`, `contacted`, `qualified`, `customer`, `lost`, `opted_out`.
+- `tags` (array) List of tags (or a comma-separated string).
+- `notes` (string) Free-form notes.
+- `opted_in` (boolean) They agreed to receive texts. Required before texting them first.
+
+Example body:
+```json
+{
+  "name": "Marcus Reed"
+}
+```
+
+Response:
+```json
+{
+  "id": 41,
+  "object": "contact",
+  "name": "Marcus Reed",
+  "phone": "+17135550142",
+  "email": "marcus@example.com",
+  "status": "qualified",
+  "tags": [
+    "ceramic",
+    "repeat"
+  ],
+  "notes": "Interested in: ceramic coating",
+  "source": "imessage",
+  "opted_in": true,
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0
+}
+```
+
+### Delete a contact
+
+`DELETE /v1/contacts/{id}`
+
+Response:
+```json
+{
+  "id": 41,
+  "object": "contact",
+  "deleted": true
+}
+```
+
+## Product research
+
+### Re-research a product online
+
+`POST /v1/products/{id}/research`
+
+Looks the product up and saves a factual summary to researched_info. Requires web lookup.
+
+Response:
+```json
+{
+  "id": 12,
+  "object": "product",
+  "name": "Signature Detail",
+  "price": "$189",
+  "category": "Detailing",
+  "description": "Full interior + exterior, clay bar, wax",
+  "researched_info": "A full interior and exterior detail...",
+  "active": true,
+  "sort": 0,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+## Training
+
+Teach the bot to sell and close better. Every customer message, the bot is shown the most relevant proven replies from this library and copies their approach. Add examples directly, or fix the bot's real replies with feedback. Export everything as JSONL to fine-tune a model later.
+
+### List training examples
+
+`GET /v1/training`
+
+Parameters:
+- `situation` (string) Filter by situation.
+
+Response:
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": 7,
+      "object": "training_example",
+      "situation": "price",
+      "customer": "20 bucks is a lot for advil",
+      "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+      "note": "Breaks price into per-dose value, then closes.",
+      "source": "manual",
+      "active": true,
+      "times_used": 12,
+      "created_at": 1764547200.0,
+      "updated_at": 1764547200.0
+    }
+  ],
+  "total": 1,
+  "by_situation": {
+    "price": 1
+  },
+  "situations": {
+    "greeting": "First message / greeting",
+    "discovery": "Finding out what they need",
+    "recommend": "Recommending a product",
+    "price": "Price objection",
+    "objection": "Other objection (not now, thinking about it...)",
+    "closing": "Closing the sale",
+    "product_question": "Product question",
+    "follow_up": "Follow-up / re-engaging",
+    "support": "Support / problem",
+    "other": "Other"
+  }
+}
+```
+
+### Add a training example
+
+`POST /v1/training`
+
+Body:
+- `situation` (string) When this example applies. Auto-detected if omitted. One of: `greeting`, `discovery`, `recommend`, `price`, `objection`, `closing`, `product_question`, `follow_up`, `support`, `other`.
+- `customer` (string) **Required.** What the customer says.
+- `reply` (string) **Required.** The ideal reply the bot should learn from.
+- `note` (string) Optional: why this reply works (the bot reads this too).
+- `active` (boolean) Inactive examples are ignored.
+
+Example body:
+```json
+{
+  "situation": "price",
+  "customer": "20 bucks is a lot for advil",
+  "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+  "note": "Breaks price into per-dose value, then closes."
+}
+```
+
+Response:
+```json
+{
+  "id": 7,
+  "object": "training_example",
+  "situation": "price",
+  "customer": "20 bucks is a lot for advil",
+  "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+  "note": "Breaks price into per-dose value, then closes.",
+  "source": "manual",
+  "active": true,
+  "times_used": 12,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Get a training example
+
+`GET /v1/training/{id}`
+
+Response:
+```json
+{
+  "id": 7,
+  "object": "training_example",
+  "situation": "price",
+  "customer": "20 bucks is a lot for advil",
+  "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+  "note": "Breaks price into per-dose value, then closes.",
+  "source": "manual",
+  "active": true,
+  "times_used": 12,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Update a training example
+
+`PATCH /v1/training/{id}`
+
+Body:
+- `situation` (string) When this example applies. Auto-detected if omitted. One of: `greeting`, `discovery`, `recommend`, `price`, `objection`, `closing`, `product_question`, `follow_up`, `support`, `other`.
+- `customer` (string) What the customer says.
+- `reply` (string) The ideal reply the bot should learn from.
+- `note` (string) Optional: why this reply works (the bot reads this too).
+- `active` (boolean) Inactive examples are ignored.
+
+Example body:
+```json
+{
+  "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?"
+}
+```
+
+Response:
+```json
+{
+  "id": 7,
+  "object": "training_example",
+  "situation": "price",
+  "customer": "20 bucks is a lot for advil",
+  "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+  "note": "Breaks price into per-dose value, then closes.",
+  "source": "manual",
+  "active": true,
+  "times_used": 12,
+  "created_at": 1764547200.0,
+  "updated_at": 1764547200.0
+}
+```
+
+### Delete a training example
+
+`DELETE /v1/training/{id}`
+
+Response:
+```json
+{
+  "id": 7,
+  "object": "training_example",
+  "deleted": true
+}
+```
+
+### Rate or fix a bot reply
+
+`POST /v1/conversations/{id}/messages/{message_id}/feedback`
+
+The fastest way to train: review real chats, then thumbs-up good replies or send a better one. Saved straight into the training library.
+
+Parameters:
+- `message_id` (integer) **Required.** The bot message (role assistant).
+
+Body:
+- `good` (boolean) true = save this reply as a good example.
+- `better_reply` (string) What the bot should have said instead.
+- `note` (string) Optional: why it's better.
+- `situation` (string) Optional; auto-detected. One of: `greeting`, `discovery`, `recommend`, `price`, `objection`, `closing`, `product_question`, `follow_up`, `support`, `other`.
+
+Example body:
+```json
+{
+  "better_reply": "No pressure. Most people grab one now so it's in the cabinet when they need it. Want me to set one aside?",
+  "note": "Soft urgency instead of giving up."
+}
+```
+
+Response:
+```json
+{
+  "object": "feedback",
+  "saved": true,
+  "training_example": {
+    "id": 7,
+    "object": "training_example",
+    "situation": "price",
+    "customer": "20 bucks is a lot for advil",
+    "reply": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?",
+    "note": "Breaks price into per-dose value, then closes.",
+    "source": "feedback",
+    "active": true,
+    "times_used": 12,
+    "created_at": 1764547200.0,
+    "updated_at": 1764547200.0
+  }
+}
+```
+
+### Export for fine-tuning
+
+`GET /v1/training/export`
+
+Returns JSONL, one chat-format example per line ({messages:[system,user,assistant]}). Use it to fine-tune (e.g. a LoRA) once you have a few hundred good examples.
+
+Response:
+```json
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a top-performing sales rep..."
+    },
+    {
+      "role": "user",
+      "content": "20 bucks is a lot for advil"
+    },
+    {
+      "role": "assistant",
+      "content": "Totally get it. You're paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?"
+    }
+  ],
+  "situation": "price"
+}
+```
+
+## Chat
+
+Talk to the bot from anywhere: a website chat widget, another messaging channel, or a test script. Keep the returned conversation_id and send it back with each next message.
+
+### Send a message to the bot
+
+`POST /v1/chat`
+
+handoff=true means the bot passed the chat to a human. paused=true means a human has the chat and the bot didn't reply.
+
+Body:
+- `message` (string) **Required.** What the customer said.
+- `conversation_id` (integer) Continue an existing conversation. Omit to start a new one.
+- `customer` (object) Optional {name, phone, email}. Matched to an existing contact by phone/email, else created.
+- `channel` (string) Label for where it came from, e.g. "website". Default "api".
+
+Example body:
+```json
+{
+  "message": "how much is a full detail?",
+  "customer": {
+    "name": "Marcus",
+    "phone": "+17135550142"
+  },
+  "channel": "website"
+}
+```
+
+Response:
+```json
+{
+  "object": "chat_reply",
+  "conversation_id": 88,
+  "message_id": 502,
+  "reply": "Our Signature Detail is $189: full interior and exterior. Want me to put you down for Saturday?",
+  "handoff": false,
+  "paused": false
+}
+```
+
+## Conversations
+
+Every chat across iMessage, API and test.
+
+### List conversations
+
+`GET /v1/conversations`
+
+Parameters:
+- `status` (string) open | needs_human | closed
+- `channel` (string) imessage | api | website | test ...
+- `contact_id` (integer) Only this contact's chats.
+- `limit` (integer) Max items.
+- `offset` (integer) Skip items.
+
+Response:
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": 88,
+      "object": "conversation",
+      "contact_id": 41,
+      "channel": "imessage",
+      "status": "open",
+      "bot_paused": false,
+      "last_message": "Want me to put you down for Saturday?",
+      "created_at": 1764547200.0,
+      "updated_at": 1764550800.0
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0,
+  "has_more": false
+}
+```
+
+### Get a conversation with messages
+
+`GET /v1/conversations/{id}`
+
+Message roles: user (customer), assistant (bot), human_agent (you).
+
+Response:
+```json
+{
+  "id": 88,
+  "object": "conversation",
+  "contact_id": 41,
+  "channel": "imessage",
+  "status": "open",
+  "bot_paused": false,
+  "last_message": "Want me to put you down for Saturday?",
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0,
+  "messages": [
+    {
+      "id": 501,
+      "role": "user",
+      "content": "how much is a full detail?",
+      "created_at": 1764547200.0
+    },
+    {
+      "id": 502,
+      "role": "assistant",
+      "content": "Our Signature Detail is $189. Want me to put you down for Saturday?",
+      "created_at": 1764547203.0
+    }
+  ]
+}
+```
+
+### Update status / pause the bot
+
+`PATCH /v1/conversations/{id}`
+
+Body:
+- `status` (string) Conversation status. One of: `open`, `needs_human`, `closed`.
+- `bot_paused` (boolean) true = bot stops replying in this chat.
+
+Example body:
+```json
+{
+  "status": "closed",
+  "bot_paused": false
+}
+```
+
+Response:
+```json
+{
+  "id": 88,
+  "object": "conversation",
+  "contact_id": 41,
+  "channel": "imessage",
+  "status": "open",
+  "bot_paused": false,
+  "last_message": "Want me to put you down for Saturday?",
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0,
+  "messages": [
+    {
+      "id": 501,
+      "role": "user",
+      "content": "how much is a full detail?",
+      "created_at": 1764547200.0
+    },
+    {
+      "id": 502,
+      "role": "assistant",
+      "content": "Our Signature Detail is $189. Want me to put you down for Saturday?",
+      "created_at": 1764547203.0
+    }
+  ]
+}
+```
+
+### Reply as a human
+
+`POST /v1/conversations/{id}/messages`
+
+Sends your message (over iMessage for iMessage chats) and pauses the bot in that chat.
+
+Body:
+- `content` (string) **Required.** Your message.
+
+Example body:
+```json
+{
+  "content": "Hey Marcus, this is Logan, I can fit you in at 10am Saturday."
+}
+```
+
+Response:
+```json
+{
+  "id": 88,
+  "object": "conversation",
+  "contact_id": 41,
+  "channel": "imessage",
+  "status": "open",
+  "bot_paused": false,
+  "last_message": "Want me to put you down for Saturday?",
+  "created_at": 1764547200.0,
+  "updated_at": 1764550800.0,
+  "messages": [
+    {
+      "id": 501,
+      "role": "user",
+      "content": "how much is a full detail?",
+      "created_at": 1764547200.0
+    },
+    {
+      "id": 502,
+      "role": "assistant",
+      "content": "Our Signature Detail is $189. Want me to put you down for Saturday?",
+      "created_at": 1764547203.0
+    }
+  ]
+}
+```
+
+## Text first (outreach)
+
+Start an iMessage conversation with a contact. Only for contacts who agreed to receive texts (opted_in=true) and haven't texted STOP. With an inbound-first iMessage line, the contact must have texted you before.
+
+### Text a contact first
+
+`POST /v1/contacts/{id}/outreach`
+
+Body:
+- `message` (string) The text to send. Omit to use the sales.outreach template.
+
+Example body:
+```json
+{
+  "message": "Hey Marcus! It's Ava with Gulf Coast Detailing, still want that ceramic coating quote?"
+}
+```
+
+Response:
+```json
+{
+  "object": "outreach",
+  "contact_id": 41,
+  "conversation_id": 88,
+  "message": "Hey Marcus! ...",
+  "sent": true
+}
+```
+
+## Settings field reference
+
+### `business`
+
+- `name` (string) Business name. Used in the bot's intro.
+- `tagline` (string) One line that sums up the business.
+- `description` (string) What the business does and who it serves.
+- `hours` (string) Opening hours, e.g. "Mon–Fri 9am–6pm".
+- `location` (string) City / address.
+- `service_area` (string) Where you serve or ship.
+- `phone` (string) Business phone.
+- `email` (string) Business email.
+- `website` (string) Website URL.
+- `extra` (string) Anything else the bot should know (promos, how ordering works...).
+
+### `policies`
+
+- `shipping` (string) Shipping & delivery policy.
+- `returns` (string) Returns policy.
+- `refunds` (string) Refund policy.
+- `cancellations` (string) Cancellation policy.
+- `payment` (string) Accepted payment methods.
+- `other` (string) Warranty, guarantees, other policies.
+
+### `tone`
+
+- `assistant_name` (string) What the bot calls itself.
+- `preset` (string) Voice. One of: `friendly`, `professional`, `casual`, `luxury`, `hype`.
+- `style` (string) Direct tells the customer what it'll do; consultative asks first. One of: `direct`, `balanced`, `consultative`.
+- `questions` (string) How often it asks questions. One of: `needed`, `one`, `free`.
+- `push` (string) How hard it sells. One of: `soft`, `medium`, `strong`.
+- `emojis` (string) Emoji use. One of: `none`, `light`, `lots`.
+- `length` (string) Reply length. One of: `short`, `medium`.
+- `sign_off` (string) Sign the first text with the assistant's name. One of: `none`, `name`.
+- `always_say` (string) Words/phrases to use, one per line.
+- `never_say` (string) Words/phrases to never use, one per line.
+- `examples` (string) 2–3 example exchanges showing exactly how it should sound. Most powerful setting.
+- `custom` (string) Any other instructions about how it talks.
+
+### `sales`
+
+- `intro` (string) First-text intro. Placeholders: {business} {assistant} {tagline}.
+- `intro_style` (string) How it opens when the customer texts first. One of: `welcome`, `question`, `product`.
+- `featured` (string) Main product/offer to pitch first.
+- `how_to_buy` (string) How customers buy (link, store, etc). Empty = bot confirms the order and hands off to your team.
+- `outreach` (string) Template for texting a contact first. Placeholders: {first_name} {name} {business} {assistant} {interest}.
+- `objections` (string) How it handles 'not interested' / 'too expensive'. One of: `pro`, `one`, `exit`.
+- `collect_name` (string) Collect the customer's name. One of: `yes`, `no`.
+- `collect_email` (string) Collect email (only at checkout, and only when how_to_buy is set). One of: `yes`, `no`.
+- `collect_interest` (string) Save what they're interested in to the contact's notes. One of: `yes`, `no`.
+
+### `rules`
+
+- `goal` (string) Bot mode / goal. 'support' = support bot. Prefer PUT /v1/mode. One of: `sell`, `book`, `leads`, `support`.
+- `dos` (string) Things it should always do, one per line.
+- `donts` (string) Things it should never do, one per line.
+- `on_topic` (string) 'yes' = politely refuse anything unrelated to the business. One of: `yes`, `no`.
+- `off_topic_message` (string) What it says to off-topic requests.
+- `ask_first` (string) Ask before handing a chat to a human. One of: `yes`, `no`.
+- `handoff_triggers` (string) Situations that may need a human, one per line.
+- `offer_message` (string) How it offers a human.
+- `handoff_message` (string) What it says when handing off.
+
+### `search`
+
+- `web_enabled` (string) Allow looking up product facts on the web. One of: `yes`, `no`.
+- `sites_enabled` (string) Allow looking things up on your approved sites. One of: `yes`, `no`.
+- `sites` (string) Approved websites, one per line.
+- `auto_lookup` (string) Automatically look up factual questions before answering. One of: `yes`, `no`.
+- `max_results` (integer) Results per lookup (2–6).
+
+### `model`
+
+- `temperature` (number) Creativity, 0.3 strict – 0.8 loose. Default 0.6.
+- `num_ctx` (integer) Conversation memory size. Default 8192.

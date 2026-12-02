@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training · MLLM Docs</title><meta name="description" content="MLLM API reference: Training.">
+<link rel="icon" href="favicon.svg"><link rel="alternate" type="text/markdown" href="api-training.md">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('mllm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+</head><body data-page="api-training" data-site="https://mercuryprojecting.github.io/mllm-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button class="menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="logo" href="index.html"><img src="favicon.svg" alt=""><span>MLLM</span><em>Docs</em></a>
+  <button class="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
+  <div class="top-r">
+    <button class="btn-s" id="seturl" title="Use your own server URL in every code sample">Set server URL</button>
+    <a class="btn-s hide-sm" href="llms-full.txt" target="_blank">llms.txt</a>
+    <button class="icon-b" id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="shell wide">
+  <nav class="side" aria-label="Contents"><input id="filter" class="filter" placeholder="Filter pages" aria-label="Filter pages"><div class="nav-sec"><div class="nav-h">Get started</div><a class="nav-a" href="index.html">Introduction</a><a class="nav-a" href="quickstart.html">Quickstart</a><a class="nav-a" href="claude.html">Use with Claude</a><a class="nav-a" href="authentication.html">Authentication</a><a class="nav-a" href="errors.html">Errors</a><a class="nav-a" href="training-guide.html">Train it to close</a><a class="nav-a" href="settings-reference.html">Settings fields</a></div><div class="nav-sec"><div class="nav-h">API reference</div><a class="nav-a" href="api-status.html">Status<span class="cnt">1</span></a><a class="nav-a" href="api-mode.html">Bot mode<span class="cnt">2</span></a><a class="nav-a" href="api-settings.html">Settings<span class="cnt">3</span></a><a class="nav-a" href="api-products.html">Products<span class="cnt">5</span></a><a class="nav-a" href="api-faqs.html">FAQ<span class="cnt">5</span></a><a class="nav-a" href="api-contacts.html">Contacts<span class="cnt">5</span></a><a class="nav-a" href="api-research.html">Product research<span class="cnt">1</span></a><a class="nav-a on" href="api-training.html">Training<span class="cnt">7</span></a><a class="nav-a" href="api-chat.html">Chat<span class="cnt">1</span></a><a class="nav-a" href="api-conversations.html">Conversations<span class="cnt">4</span></a><a class="nav-a" href="api-outreach.html">Text first (outreach)<span class="cnt">1</span></a></div><div class="nav-sec"><div class="nav-h">For AI</div><a class="nav-a" href="llms.txt" target="_blank">llms.txt</a><a class="nav-a" href="llms-full.txt" target="_blank">llms-full.txt</a><a class="nav-a" href="openapi.json" target="_blank">OpenAPI spec</a></div></nav>
+  <main id="main"><article><div class="ph"><div class="eyebrow">API reference</div><h1>Training</h1><div class="actions"><button class="btn-s" data-copypage>Copy page</button><a class="btn-s" data-openclaude target="_blank" rel="noopener">Open in Claude</a></div><p class="lead">Teach the bot to sell and close better. Every customer message, the bot is shown the most relevant proven replies from this library and copies their approach. Add examples directly, or fix the bot&#x27;s real replies with feedback. Export everything as JSONL to fine-tune a model later.</p></div><div class="eplist"><a href="#list-training-examples"><span class="m m-get">GET</span><code>/v1/training</code></a><a href="#add-a-training-example"><span class="m m-post">POST</span><code>/v1/training</code></a><a href="#get-a-training-example"><span class="m m-get">GET</span><code>/v1/training/{id}</code></a><a href="#update-a-training-example"><span class="m m-patch">PATCH</span><code>/v1/training/{id}</code></a><a href="#delete-a-training-example"><span class="m m-delete">DELETE</span><code>/v1/training/{id}</code></a><a href="#rate-or-fix-a-bot-reply"><span class="m m-post">POST</span><code>/v1/conversations/{id}/messages/{message_id}/feedback</code></a><a href="#export-for-fine-tuning"><span class="m m-get">GET</span><code>/v1/training/export</code></a></div><section class="ep"><div class="ep-l"><h2 id="list-training-examples">List training examples</h2><div class="route"><span class="m m-get">GET</span><code>/v1/training</code></div><div class="fields"><div class="fields-h">Parameters</div><div class="f"><div class="fn"><code>situation</code><span class="ft">string</span><span class="loc">query</span></div><div class="fd">Filter by situation.</div></div></div><div class="tool">Claude connector tool: <code>list_training_examples</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl https://your-mllm-url/v1/training \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.get(
+    &quot;https://your-mllm-url/v1/training&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training&quot;, {
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+  },
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;object&quot;: &quot;list&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: 7,
+      &quot;object&quot;: &quot;training_example&quot;,
+      &quot;situation&quot;: &quot;price&quot;,
+      &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+      &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+      &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;active&quot;: true,
+      &quot;times_used&quot;: 12,
+      &quot;created_at&quot;: 1764547200.0,
+      &quot;updated_at&quot;: 1764547200.0
+    }
+  ],
+  &quot;total&quot;: 1,
+  &quot;by_situation&quot;: {
+    &quot;price&quot;: 1
+  },
+  &quot;situations&quot;: {
+    &quot;greeting&quot;: &quot;First message / greeting&quot;,
+    &quot;discovery&quot;: &quot;Finding out what they need&quot;,
+    &quot;recommend&quot;: &quot;Recommending a product&quot;,
+    &quot;price&quot;: &quot;Price objection&quot;,
+    &quot;objection&quot;: &quot;Other objection (not now, thinking about it...)&quot;,
+    &quot;closing&quot;: &quot;Closing the sale&quot;,
+    &quot;product_question&quot;: &quot;Product question&quot;,
+    &quot;follow_up&quot;: &quot;Follow-up / re-engaging&quot;,
+    &quot;support&quot;: &quot;Support / problem&quot;,
+    &quot;other&quot;: &quot;Other&quot;
+  }
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="add-a-training-example">Add a training example</h2><div class="route"><span class="m m-post">POST</span><code>/v1/training</code></div><div class="fields"><div class="fields-h">Body fields</div><div class="f"><div class="fn"><code>situation</code><span class="ft">string</span></div><div class="fd">When this example applies. Auto-detected if omitted.<div class="enum">One of: <code>greeting</code>, <code>discovery</code>, <code>recommend</code>, <code>price</code>, <code>objection</code>, <code>closing</code>, <code>product_question</code>, <code>follow_up</code>, <code>support</code>, <code>other</code></div></div></div><div class="f"><div class="fn"><code>customer</code><span class="ft">string</span><span class="req">required</span></div><div class="fd">What the customer says.</div></div><div class="f"><div class="fn"><code>reply</code><span class="ft">string</span><span class="req">required</span></div><div class="fd">The ideal reply the bot should learn from.</div></div><div class="f"><div class="fn"><code>note</code><span class="ft">string</span></div><div class="fd">Optional: why this reply works (the bot reads this too).</div></div><div class="f"><div class="fn"><code>active</code><span class="ft">boolean</span></div><div class="fd">Inactive examples are ignored.</div></div></div><div class="tool">Claude connector tool: <code>add_training_example</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl -X POST https://your-mllm-url/v1/training \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;situation&quot;: &quot;price&quot;,
+    &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+    &quot;reply&quot;: &quot;Totally get it. You&#x27;\&#x27;&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+    &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;
+  }&#x27;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.post(
+    &quot;https://your-mllm-url/v1/training&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+    json={
+        &quot;situation&quot;: &quot;price&quot;,
+        &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+        &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+        &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;
+    },
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training&quot;, {
+  method: &quot;POST&quot;,
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+    &quot;Content-Type&quot;: &quot;application/json&quot;,
+  },
+  body: JSON.stringify({
+    &quot;situation&quot;: &quot;price&quot;,
+    &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+    &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+    &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;
+  }),
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 201</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;id&quot;: 7,
+  &quot;object&quot;: &quot;training_example&quot;,
+  &quot;situation&quot;: &quot;price&quot;,
+  &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+  &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+  &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;,
+  &quot;source&quot;: &quot;manual&quot;,
+  &quot;active&quot;: true,
+  &quot;times_used&quot;: 12,
+  &quot;created_at&quot;: 1764547200.0,
+  &quot;updated_at&quot;: 1764547200.0
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="get-a-training-example">Get a training example</h2><div class="route"><span class="m m-get">GET</span><code>/v1/training/{id}</code></div><div class="fields"><div class="fields-h">Parameters</div><div class="f"><div class="fn"><code>id</code><span class="ft">integer</span><span class="loc">path</span><span class="req">required</span></div><div class="fd">The id.</div></div></div><div class="tool">Claude connector tool: <code>get_training_example</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl https://your-mllm-url/v1/training/12 \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.get(
+    &quot;https://your-mllm-url/v1/training/12&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training/12&quot;, {
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+  },
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;id&quot;: 7,
+  &quot;object&quot;: &quot;training_example&quot;,
+  &quot;situation&quot;: &quot;price&quot;,
+  &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+  &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+  &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;,
+  &quot;source&quot;: &quot;manual&quot;,
+  &quot;active&quot;: true,
+  &quot;times_used&quot;: 12,
+  &quot;created_at&quot;: 1764547200.0,
+  &quot;updated_at&quot;: 1764547200.0
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="update-a-training-example">Update a training example</h2><div class="route"><span class="m m-patch">PATCH</span><code>/v1/training/{id}</code></div><div class="fields"><div class="fields-h">Parameters</div><div class="f"><div class="fn"><code>id</code><span class="ft">integer</span><span class="loc">path</span><span class="req">required</span></div><div class="fd">The id.</div></div></div><div class="fields"><div class="fields-h">Body fields</div><div class="f"><div class="fn"><code>situation</code><span class="ft">string</span></div><div class="fd">When this example applies. Auto-detected if omitted.<div class="enum">One of: <code>greeting</code>, <code>discovery</code>, <code>recommend</code>, <code>price</code>, <code>objection</code>, <code>closing</code>, <code>product_question</code>, <code>follow_up</code>, <code>support</code>, <code>other</code></div></div></div><div class="f"><div class="fn"><code>customer</code><span class="ft">string</span></div><div class="fd">What the customer says.</div></div><div class="f"><div class="fn"><code>reply</code><span class="ft">string</span></div><div class="fd">The ideal reply the bot should learn from.</div></div><div class="f"><div class="fn"><code>note</code><span class="ft">string</span></div><div class="fd">Optional: why this reply works (the bot reads this too).</div></div><div class="f"><div class="fn"><code>active</code><span class="ft">boolean</span></div><div class="fd">Inactive examples are ignored.</div></div></div><div class="tool">Claude connector tool: <code>update_training_example</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl -X PATCH https://your-mllm-url/v1/training/12 \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;reply&quot;: &quot;Totally get it. You&#x27;\&#x27;&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;
+  }&#x27;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.patch(
+    &quot;https://your-mllm-url/v1/training/12&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+    json={
+        &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;
+    },
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training/12&quot;, {
+  method: &quot;PATCH&quot;,
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+    &quot;Content-Type&quot;: &quot;application/json&quot;,
+  },
+  body: JSON.stringify({
+    &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;
+  }),
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;id&quot;: 7,
+  &quot;object&quot;: &quot;training_example&quot;,
+  &quot;situation&quot;: &quot;price&quot;,
+  &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+  &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+  &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;,
+  &quot;source&quot;: &quot;manual&quot;,
+  &quot;active&quot;: true,
+  &quot;times_used&quot;: 12,
+  &quot;created_at&quot;: 1764547200.0,
+  &quot;updated_at&quot;: 1764547200.0
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="delete-a-training-example">Delete a training example</h2><div class="route"><span class="m m-delete">DELETE</span><code>/v1/training/{id}</code></div><div class="fields"><div class="fields-h">Parameters</div><div class="f"><div class="fn"><code>id</code><span class="ft">integer</span><span class="loc">path</span><span class="req">required</span></div><div class="fd">The id.</div></div></div><div class="tool">Claude connector tool: <code>delete_training_example</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl -X DELETE https://your-mllm-url/v1/training/12 \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.delete(
+    &quot;https://your-mllm-url/v1/training/12&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training/12&quot;, {
+  method: &quot;DELETE&quot;,
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+  },
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;id&quot;: 7,
+  &quot;object&quot;: &quot;training_example&quot;,
+  &quot;deleted&quot;: true
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="rate-or-fix-a-bot-reply">Rate or fix a bot reply</h2><div class="route"><span class="m m-post">POST</span><code>/v1/conversations/{id}/messages/{message_id}/feedback</code></div><p>The fastest way to train: review real chats, then thumbs-up good replies or send a better one. Saved straight into the training library.</p><div class="fields"><div class="fields-h">Parameters</div><div class="f"><div class="fn"><code>id</code><span class="ft">integer</span><span class="loc">path</span><span class="req">required</span></div><div class="fd">The id.</div></div><div class="f"><div class="fn"><code>message_id</code><span class="ft">integer</span><span class="loc">path</span><span class="req">required</span></div><div class="fd">The bot message (role assistant).</div></div></div><div class="fields"><div class="fields-h">Body fields</div><div class="f"><div class="fn"><code>good</code><span class="ft">boolean</span></div><div class="fd">true = save this reply as a good example.</div></div><div class="f"><div class="fn"><code>better_reply</code><span class="ft">string</span></div><div class="fd">What the bot should have said instead.</div></div><div class="f"><div class="fn"><code>note</code><span class="ft">string</span></div><div class="fd">Optional: why it&#x27;s better.</div></div><div class="f"><div class="fn"><code>situation</code><span class="ft">string</span></div><div class="fd">Optional; auto-detected.<div class="enum">One of: <code>greeting</code>, <code>discovery</code>, <code>recommend</code>, <code>price</code>, <code>objection</code>, <code>closing</code>, <code>product_question</code>, <code>follow_up</code>, <code>support</code>, <code>other</code></div></div></div></div><div class="tool">Claude connector tool: <code>give_reply_feedback</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl -X POST https://your-mllm-url/v1/conversations/88/messages/502/feedback \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;better_reply&quot;: &quot;No pressure. Most people grab one now so it&#x27;\&#x27;&#x27;s in the cabinet when they need it. Want me to set one aside?&quot;,
+    &quot;note&quot;: &quot;Soft urgency instead of giving up.&quot;
+  }&#x27;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.post(
+    &quot;https://your-mllm-url/v1/conversations/88/messages/502/feedback&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+    json={
+        &quot;better_reply&quot;: &quot;No pressure. Most people grab one now so it&#x27;s in the cabinet when they need it. Want me to set one aside?&quot;,
+        &quot;note&quot;: &quot;Soft urgency instead of giving up.&quot;
+    },
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/conversations/88/messages/502/feedback&quot;, {
+  method: &quot;POST&quot;,
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+    &quot;Content-Type&quot;: &quot;application/json&quot;,
+  },
+  body: JSON.stringify({
+    &quot;better_reply&quot;: &quot;No pressure. Most people grab one now so it&#x27;s in the cabinet when they need it. Want me to set one aside?&quot;,
+    &quot;note&quot;: &quot;Soft urgency instead of giving up.&quot;
+  }),
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;object&quot;: &quot;feedback&quot;,
+  &quot;saved&quot;: true,
+  &quot;training_example&quot;: {
+    &quot;id&quot;: 7,
+    &quot;object&quot;: &quot;training_example&quot;,
+    &quot;situation&quot;: &quot;price&quot;,
+    &quot;customer&quot;: &quot;20 bucks is a lot for advil&quot;,
+    &quot;reply&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;,
+    &quot;note&quot;: &quot;Breaks price into per-dose value, then closes.&quot;,
+    &quot;source&quot;: &quot;feedback&quot;,
+    &quot;active&quot;: true,
+    &quot;times_used&quot;: 12,
+    &quot;created_at&quot;: 1764547200.0,
+    &quot;updated_at&quot;: 1764547200.0
+  }
+}</code></pre></div></div></section><section class="ep"><div class="ep-l"><h2 id="export-for-fine-tuning">Export for fine-tuning</h2><div class="route"><span class="m m-get">GET</span><code>/v1/training/export</code></div><p>Returns JSONL, one chat-format example per line ({messages:[system,user,assistant]}). Use it to fine-tune (e.g. a LoRA) once you have a few hundred good examples.</p><div class="tool">Claude connector tool: <code>export_training</code></div></div><div class="ep-r"><div class="cb"><div class="cb-h"><button class="tab on" data-tab="0">cURL</button><button class="tab" data-tab="1">Python</button><button class="tab" data-tab="2">JavaScript</button><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-pane="0" data-lang="bash"><code>curl https://your-mllm-url/v1/training/export \
+  -H &quot;Authorization: Bearer $MLLM_KEY&quot;</code></pre><pre class="code hide" data-pane="1" data-lang="python"><code>import os, requests
+
+r = requests.get(
+    &quot;https://your-mllm-url/v1/training/export&quot;,
+    headers={&quot;Authorization&quot;: f&quot;Bearer {os.environ[&#x27;MLLM_KEY&#x27;]}&quot;},
+)
+print(r.json())</code></pre><pre class="code hide" data-pane="2" data-lang="js"><code>const res = await fetch(&quot;https://your-mllm-url/v1/training/export&quot;, {
+  headers: {
+    Authorization: `Bearer ${process.env.MLLM_KEY}`,
+  },
+});
+console.log(await res.json());</code></pre></div><div class="cb"><div class="cb-h"><span class="cb-t">Response · 200</span><button class="copy" aria-label="Copy code">Copy</button></div><pre class="code" data-lang="json"><code>{
+  &quot;messages&quot;: [
+    {
+      &quot;role&quot;: &quot;system&quot;,
+      &quot;content&quot;: &quot;You are a top-performing sales rep...&quot;
+    },
+    {
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;content&quot;: &quot;20 bucks is a lot for advil&quot;
+    },
+    {
+      &quot;role&quot;: &quot;assistant&quot;,
+      &quot;content&quot;: &quot;Totally get it. You&#x27;re paying for 50 fast-acting doses, about 40 cents each, and it handles back pain and headaches. Want me to grab you a bottle?&quot;
+    }
+  ],
+  &quot;situation&quot;: &quot;price&quot;
+}</code></pre></div></div></section></article>
+    <div class="prevnext"><a class="pn" href="api-research.html"><small>Previous</small>Product research</a><a class="pn nx" href="api-chat.html"><small>Next</small>Chat</a></div>
+    <footer class="foot"><span>MLLM API · v1</span><a href="llms.txt">llms.txt</a><a href="openapi.json">OpenAPI</a></footer>
+  </main>
+  
+</div>
+<div class="scrim"></div>
+<script src="docs.js"></script>
+</body></html>
